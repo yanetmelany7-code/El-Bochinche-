@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Bochinche - Pedidos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,sans-serif;background:#f4f1eb;color:#222}
+  header{background:#171717;color:#fff;text-align:center;padding:28px 18px}
+  header h1{margin:0;font-size:34px}
+  header p{margin:8px 0 0;color:#ddd}
+  main{max-width:760px;margin:auto;padding:18px}
+  .card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 10px #0001}
+  .item{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #eee}
+  .item:last-child{border-bottom:0}
+  .name{font-weight:600;line-height:1.3}
+  .price{font-weight:700;white-space:nowrap}
+  .controls{display:flex;align-items:center;gap:8px;margin-top:8px}
+  button,.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+  .minus,.plus{background:#eee;font-size:18px}
+  .qty{min-width:25px;text-align:center}
+  input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:16px;margin-top:7px}
+  label{display:block;margin:14px 0;font-weight:600}
+  .total{font-size:22px;font-weight:800;text-align:right;margin-top:10px}
+  .whatsapp{display:block;width:100%;background:#25D366;color:#fff;text-align:center;text-decoration:none;margin-top:16px}
+  .secondary{display:block;width:100%;background:#eee;color:#222;text-align:center;text-decoration:none;margin-top:10px}
+  small{color:#666;font-weight:400}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍔 El Bochinche</h1>
+  <p>Hacé tu pedido online</p>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Menú</h2>
+    <div id="menu"></div>
+    <div class="total">Total: $<span id="total">0</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Datos del pedido</h2>
+    <label>Nombre
+      <input id="nombre" placeholder="Tu nombre">
+    </label>
+
+    <label>¿Cómo lo querés?
+      <select id="entrega" onchange="actualizarEntrega()">
+        <option value="delivery">Delivery</option>
+        <option value="retiro">Retiro en el local</option>
+      </select>
+    </label>
+
+    <label id="direccionLabel">Dirección
+      <input id="direccion" placeholder="Calle y número">
+    </label>
+
+    <label>Forma de pago
+      <select id="pago">
+        <option value="Efectivo">Efectivo</option>
+        <option value="Transferencia">Transferencia</option>
+        <option value="Mercado Pago">Mercado Pago</option>
+      </select>
+    </label>
+
+    <label>Observaciones
+      <textarea id="obs" rows="3" placeholder="Ej.: sin tomate, agregar mayonesa, etc."></textarea>
+    </label>
+
+    <a id="wa1" class="btn whatsapp" href="#" target="_blank">📲 Enviar pedido por WhatsApp</a>
+    <a id="wa2" class="btn secondary" href="#" target="_blank">Enviar al segundo WhatsApp</a>
+    <small>Al tocar el botón se abrirá WhatsApp con el pedido listo para enviar.</small>
+  </div>
+</main>
+
+<script>
+const productos = [
+["Bondiola al plato simple con fritas",8000],
+["Bondiola al plato con queso, huevo y cheddar con fritas",9000],
+["Sándwich de bondiola solo con queso y fritas",14000],
+["Sándwich de bondiola con queso, huevo, cheddar y fritas",16000],
+["Sándwich de bondiola con lechuga, tomate, queso, huevo, cheddar y fritas",18000],
+["Sándwich de bondiola con queso, huevo, cheddar, lechuga, tomate y fritas con cheddar",19000],
+["Milanesa al plato con fritas",7000],
+["Milanesa al plato con queso, huevo y fritas con cheddar",9000],
+["Sándwich de milanesa con queso, huevo y fritas",9000],
+["Sándwich de milanesa con queso, huevo, cheddar y fritas con cheddar",11000],
+["Sándwich de milanesa con queso, huevo, cheddar, lechuga, tomate y fritas con cheddar",13000]
+];
+
+const cantidades = Array(productos.length).fill(0);
+const menu = document.getElementById("menu");
+
+function pesos(n){ return n.toLocaleString("es-AR"); }
+
+productos.forEach((p,i)=>{
+  const div=document.createElement("div");
+  div.className="item";
+  div.innerHTML=`
+    <div>
+      <div class="name">${p[0]}</div>
+      <div class="price">$${pesos(p[1])}</div>
+      <div class="controls">
+        <button class="minus" onclick="cambiar(${i},-1)">−</button>
+        <span class="qty" id="q${i}">0</span>
+        <button class="plus" onclick="cambiar(${i},1)">+</button>
+      </div>
+    </div>`;
+  menu.appendChild(div);
+});
+
+function cambiar(i,delta){
+  cantidades[i]=Math.max(0,cantidades[i]+delta);
+  document.getElementById("q"+i).textContent=cantidades[i];
+  actualizar();
+}
+
+function actualizar(){
+  let total=0;
+  cantidades.forEach((q,i)=>total+=q*productos[i][1]);
+  document.getElementById("total").textContent=pesos(total);
+  actualizarLinks();
+}
+
+function actualizarEntrega(){
+  const retiro=document.getElementById("entrega").value==="retiro";
+  document.getElementById("direccionLabel").style.display=retiro?"none":"block";
+  actualizarLinks();
+}
+
+function construirMensaje(){
+  const nombre=document.getElementById("nombre").value.trim();
+  const entrega=document.getElementById("entrega").value;
+  const direccion=document.getElementById("direccion").value.trim();
+  const pago=document.getElementById("pago").value;
+  const obs=document.getElementById("obs").value.trim();
+
+  let lineas=["*NUEVO PEDIDO - EL BOCHINCHE*",""];
+  let total=0, hay=false;
+
+  cantidades.forEach((q,i)=>{
+    if(q>0){
+      hay=true;
+      const subtotal=q*productos[i][1];
+      total+=subtotal;
+      lineas.push(`${q} x ${productos[i][0]} — $${pesos(subtotal)}`);
+    }
+  });
+
+  if(!hay) lineas.push("⚠️ Todavía no seleccionó productos.");
+  lineas.push("",`*TOTAL: $${pesos(total)}*`);
+  lineas.push("",`Nombre: ${nombre||"No indicado"}`);
+  lineas.push(`Modalidad: ${entrega==="retiro"?"Retiro en el local":"Delivery"}`);
+  if(entrega==="delivery") lineas.push(`Dirección: ${direccion||"No indicada"}`);
+  lineas.push(`Pago: ${pago}`);
+  if(obs) lineas.push(`Observaciones: ${obs}`);
+
+  return encodeURIComponent(lineas.join("\n"));
+}
+
+function actualizarLinks(){
+  const msg=construirMensaje();
+  document.getElementById("wa1").href="https://wa.me/5492241588162?text="+msg;
+  document.getElementById("wa2").href="https://wa.me/5492241544443?text="+msg;
+}
+["nombre","direccion","pago","obs","entrega"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",actualizarLinks);
+  document.getElementById(id).addEventListener("change",actualizarLinks);
+});
+actualizarEntrega();
+actualizarLinks();
+</script>
+</body>
+</html>
